@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Famille" />
+  <link id="pwa-manifest-link" rel="manifest" href="./manifest.json" />
+  <title>Calendrier Familial — Congés &amp; Repas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: { sand: '#FAF8F5' }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Barres de défilement discrètes pour mobile, tablette et ordinateur */
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-sand text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+  <!-- Écran de connexion familial avec authentification par e-mail et mot de passe -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-emerald-50/95 via-sand to-amber-50/95 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-xl border border-slate-200/80 space-y-5 my-auto">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-3xl shadow-sm" aria-hidden="true">
+          🏡
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight text-slate-900">
+          Calendrier Familial
+        </h2>
+        <p class="text-sm text-slate-500">
+          Connectez-vous avec votre adresse e-mail et votre mot de passe personnel.
+        </p>
+      </div>
+
+      <!-- Sélecteur Connexion / Créer mon compte -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+        <button id="auth-tab-login" type="button" class="py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer">
+          Se connecter
+        </button>
+        <button id="auth-tab-register" type="button" class="py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Créer mon compte
+        </button>
+      </div>
+
+      <!-- Formulaire Connexion -->
+      <form id="form-auth-login" class="space-y-3.5">
+        <div>
+          <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1">Adresse e-mail</label>
+          <input id="login-email" type="email" required autocomplete="email" placeholder="prenom@exemple.fr" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="login-password" class="block text-xs font-semibold text-slate-700">Mot de passe</label>
+            <button id="btn-forgot-password" type="button" class="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer">
+              Mot de passe oublié ?
+            </button>
+          </div>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div id="auth-login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></div>
+        <button id="btn-auth-login-submit" type="submit" class="w-full py-3 rounded-2xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+          Accéder au calendrier
+        </button>
+      </form>
+
+      <!-- Formulaire Création de compte (1re connexion d'un proche) -->
+      <form id="form-auth-register" class="hidden space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="reg-firstname" class="block text-xs font-semibold text-slate-700 mb-1">Prénom *</label>
+            <input id="reg-firstname" type="text" required placeholder="Camille" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="reg-lastname" class="block text-xs font-semibold text-slate-700 mb-1">Nom *</label>
+            <input id="reg-lastname" type="text" required placeholder="Moreau" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label for="reg-email" class="block text-xs font-semibold text-slate-700 mb-1">Adresse e-mail *</label>
+          <input id="reg-email" type="email" required autocomplete="email" placeholder="camille@exemple.fr" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="reg-password" class="block text-xs font-semibold text-slate-700 mb-1">Choisir un mot de passe (6 caractères min.) *</label>
+          <input id="reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div id="auth-register-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></div>
+        <button id="btn-auth-register-submit" type="submit" class="w-full py-3 rounded-2xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+          Créer mon compte familial
+        </button>
+      </form>
+
+      <div id="firebase-config-notice" class="hidden text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl p-3 leading-relaxed">
+        ⚙️ <strong>Mode démo local actif</strong> : les comptes et données sont enregistrés localement sur cet appareil.
+      </div>
+    </div>
+  </div>
+
+  <!-- En-tête familial -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm text-xl" aria-hidden="true">
+            🏡
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+              Calendrier Familial
+            </h1>
+            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+              <span id="connected-member-badge" class="font-semibold text-emerald-700">Non connecté</span>
+              <span>•</span>
+              <span id="sync-status-label">Temps réel</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="btn-notifications"
+            type="button"
+            aria-label="Activer les notifications"
+            title="Activer les notifications"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-amber-50 text-amber-700 hover:bg-amber-100 transition cursor-pointer relative"
+          >
+            <span id="notif-bell-icon" class="text-base" aria-hidden="true">🔕</span>
+            <span id="notif-active-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500"></span>
+          </button>
+
+          <button
+            id="btn-logout"
+            type="button"
+            aria-label="Se déconnecter"
+            title="Se déconnecter"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 transition cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
+              <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+              <line x1="12" y1="2" x2="12" y2="12"></line>
+            </svg>
+          </button>
+
+          <button
+            id="tab-settings"
+            data-tab="settings"
+            type="button"
+            aria-label="Paramètres"
+            title="Paramètres"
+            class="app-tab-btn relative inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200/80 transition cursor-pointer"
+          >
+            <span class="text-lg" aria-hidden="true">⚙️</span>
+            <span id="settings-members-count" class="sr-only">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Boutons d'action rapides -->
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button
+          id="btn-open-vacation"
+          type="button"
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white shadow-sm transition cursor-pointer"
+        >
+          <span>🏖️</span>
+          <span>Indiquer des congés</span>
+        </button>
+        <button
+          id="btn-open-meal"
+          type="button"
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white shadow-sm transition cursor-pointer"
+        >
+          <span>🍽️</span>
+          <span>Proposer un repas</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bandeau notification non bloquant -->
+  <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div id="toast-content" class="px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-sm font-medium shadow-lg flex items-center gap-2">
+      <span id="toast-icon">✅</span>
+      <span id="toast-message">Action enregistrée</span>
+    </div>
+  </div>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+    <div id="view-calendar" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-8 space-y-5">
+        <!-- Invitations repas -->
+        <section id="meal-invitations-section" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span>🍽️</span>
+              <span>Invitations repas</span>
+            </h3>
+            <span id="meal-count-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">0</span>
+          </div>
+          <div id="upcoming-meals" class="space-y-2.5 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+        </section>
+
+        <!-- Calendrier -->
+        <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div class="flex items-center justify-between sm:justify-start gap-2">
+              <button
+                id="btn-prev-month"
+                type="button"
+                aria-label="Mois précédent"
+                class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 transition cursor-pointer"
+              >
+                ◀
+              </button>
+              <h2 id="current-month-label" class="text-lg sm:text-xl font-bold text-slate-900 capitalize min-w-[165px] text-center">
+                —
+              </h2>
+              <button
+                id="btn-next-month"
+                type="button"
+                aria-label="Mois suivant"
+                class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 transition cursor-pointer"
+              >
+                ▶
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl self-start sm:self-auto" role="group" aria-label="Filtrer les événements">
+              <button data-filter="all" type="button" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-900 shadow-xs transition cursor-pointer">
+                Tout voir
+              </button>
+              <button data-filter="vacation" type="button" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                🏖️ Congés
+              </button>
+              <button data-filter="meal" type="button" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                🍽️ Repas
+              </button>
+              <button data-filter="celebration" type="button" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                🎂 Anniv &amp; Fêtes
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 mb-4 pb-3 border-b border-slate-100">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>
+              Semaine de congés
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+              Invitation repas
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-pink-500 inline-block"></span>
+              Anniversaire / Fête
+            </span>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-xs font-semibold text-slate-500 mb-2">
+            <div>Lun</div>
+            <div>Mar</div>
+            <div>Mer</div>
+            <div>Jeu</div>
+            <div>Ven</div>
+            <div class="text-emerald-700">Sam</div>
+            <div class="text-emerald-700">Dim</div>
+          </div>
+
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+        </section>
+      </div>
+
+      <aside class="lg:col-span-4 space-y-5">
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span>🗓️</span>
+              <span>Événements à venir</span>
+            </h3>
+            <span id="upcoming-events-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800">0</span>
+          </div>
+          <div id="upcoming-events-list" class="space-y-2.5 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- MODALE PARAMÈTRES -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-5xl w-full p-5 sm:p-7 shadow-xl border border-slate-100 max-h-[90vh] flex flex-col">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 shrink-0">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Paramètres familiaux</p>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+            Créer et gérer les personnes
+          </h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Vous pouvez modifier votre fiche et les fiches enfants. Les autres fiches sont en lecture seule.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            id="btn-reset-member-form"
+            type="button"
+            class="px-4 py-2 rounded-2xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+          >
+            + Nouvelle personne
+          </button>
+          <button
+            type="button"
+            data-close-modal="modal-settings"
+            class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            aria-label="Fermer"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-5 overflow-y-auto custom-scroll pr-1 flex-1 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">
+            Membres de la famille (<span id="directory-total">0</span>)
+          </h3>
+        </div>
+        <div id="members-directory-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="pt-4 mt-4 border-t border-slate-100 flex justify-end shrink-0">
+        <button
+          type="button"
+          data-close-modal="modal-settings"
+          class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer"
+        >
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CRÉATION D'UNE PERSONNE -->
+  <div id="modal-create-member" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Nouveau profil</span>
+          <h3 class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Ajouter une personne</h3>
+        </div>
+        <button type="button" data-close-modal="modal-create-member" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+
+      <form id="form-member" class="space-y-4 mt-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="member-firstname" class="block text-xs font-semibold text-slate-700 mb-1.5">Prénom *</label>
+            <input id="member-firstname" type="text" required placeholder="Ex. Camille" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="member-lastname" class="block text-xs font-semibold text-slate-700 mb-1.5">Nom *</label>
+            <input id="member-lastname" type="text" required placeholder="Ex. Moreau" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label for="member-address" class="block text-xs font-semibold text-slate-700 mb-1.5">Adresse postale</label>
+          <input id="member-address" type="text" placeholder="Ex. 12 rue des Lilas, 35540 Plerguer" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="member-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Adresse e-mail</label>
+            <input id="member-email" type="email" placeholder="camille@exemple.fr" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="member-phone" class="block text-xs font-semibold text-slate-700 mb-1.5">Téléphone</label>
+            <input id="member-phone" type="tel" placeholder="06 12 34 56 78" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="member-birthday" class="block text-xs font-semibold text-slate-700 mb-1.5">Date d'anniversaire (jj/mm/aaaa)</label>
+            <input id="member-birthday" type="text" inputmode="numeric" pattern="[0-9/]*" placeholder="jj/mm/aaaa" maxlength="10" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="member-nameday" class="block text-xs font-semibold text-slate-700 mb-1.5">Date de fête (jj/mm/aaaa)</label>
+            <input id="member-nameday" type="text" inputmode="numeric" pattern="[0-9/]*" placeholder="jj/mm/aaaa" maxlength="10" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 w-full cursor-pointer">
+            <input id="member-is-child" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+            <span>👶 Fiche enfant (modifiable par la famille)</span>
+          </label>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 mb-1.5">Badge / couleur</span>
+          <div id="member-preset-picker" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div id="member-form-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" data-close-modal="modal-create-member" class="px-4 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">Annuler</button>
+          <button id="btn-submit-member" type="submit" class="px-5 py-2.5 rounded-2xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">Créer la personne</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE ÉDITION D'UNE PERSONNE -->
+  <div id="modal-edit-member" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Modification</span>
+          <h3 id="edit-member-modal-title" class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Modifier la personne</h3>
+        </div>
+        <button type="button" data-close-modal="modal-edit-member" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+
+      <form id="form-edit-member" class="space-y-4 mt-4">
+        <input id="edit-member-id" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-member-firstname" class="block text-xs font-semibold text-slate-700 mb-1.5">Prénom *</label>
+            <input id="edit-member-firstname" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="edit-member-lastname" class="block text-xs font-semibold text-slate-700 mb-1.5">Nom *</label>
+            <input id="edit-member-lastname" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label for="edit-member-address" class="block text-xs font-semibold text-slate-700 mb-1.5">Adresse postale</label>
+          <input id="edit-member-address" type="text" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-member-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Adresse e-mail</label>
+            <input id="edit-member-email" type="email" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="edit-member-phone" class="block text-xs font-semibold text-slate-700 mb-1.5">Téléphone</label>
+            <input id="edit-member-phone" type="tel" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-member-birthday" class="block text-xs font-semibold text-slate-700 mb-1.5">Date d'anniversaire (jj/mm/aaaa)</label>
+            <input id="edit-member-birthday" type="text" inputmode="numeric" pattern="[0-9/]*" placeholder="jj/mm/aaaa" maxlength="10" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="edit-member-nameday" class="block text-xs font-semibold text-slate-700 mb-1.5">Date de fête (jj/mm/aaaa)</label>
+            <input id="edit-member-nameday" type="text" inputmode="numeric" pattern="[0-9/]*" placeholder="jj/mm/aaaa" maxlength="10" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 w-full cursor-pointer">
+            <input id="edit-member-is-child" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+            <span>👶 Fiche enfant (modifiable par la famille)</span>
+          </label>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 mb-1.5">Badge / couleur</span>
+          <div id="edit-member-preset-picker" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div id="edit-member-form-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" data-close-modal="modal-edit-member" class="px-4 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">Annuler</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">Enregistrer les modifications</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE CONGÉS -->
+  <div id="modal-vacation" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-xl">🏖️</span>
+          <h3 class="text-lg font-bold text-slate-900">Indiquer des congés</h3>
+        </div>
+        <button type="button" data-close-modal="modal-vacation" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+
+      <form id="form-vacation" class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Membre(s) concerné(s)</label>
+            <button id="btn-toggle-all-vacation-members" type="button" class="text-[11px] font-semibold text-sky-700 hover:underline cursor-pointer">Tout sélectionner</button>
+          </div>
+          <div id="vacation-members-picker" class="flex flex-wrap gap-2 p-2.5 rounded-2xl border border-slate-200 bg-slate-50"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="vacation-start" class="block text-xs font-semibold text-slate-700 mb-1.5">Date de début</label>
+            <input id="vacation-start" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label for="vacation-end" class="block text-xs font-semibold text-slate-700 mb-1.5">Date de fin</label>
+            <input id="vacation-end" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 bg-sky-50/80 border border-sky-200/70 rounded-2xl px-3.5 py-2">
+          <span id="vacation-duration-preview" class="text-xs font-semibold text-sky-900">Durée : 7 jours (1 semaine)</span>
+        </div>
+        <div>
+          <label for="vacation-location" class="block text-xs font-semibold text-slate-700 mb-1.5">Lieu des vacances</label>
+          <input id="vacation-location" type="text" placeholder="Ex. Saint-Malo, Italie, Alpes..." class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label for="vacation-note" class="block text-xs font-semibold text-slate-700 mb-1.5">Commentaire (optionnel)</label>
+          <input id="vacation-note" type="text" placeholder="Ex. Départ en Bretagne, repos..." class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div id="vacation-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-vacation" class="px-4 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">Annuler</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition cursor-pointer">Enregistrer les congés</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE REPAS -->
+  <div id="modal-meal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-xl">🍽️</span>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Proposer un repas</h3>
+            <p class="text-xs text-slate-500">Invite la famille à table et recueille les réponses</p>
+          </div>
+        </div>
+        <button type="button" data-close-modal="modal-meal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+
+      <form id="form-meal" class="space-y-4">
+        <div>
+          <label for="meal-host" class="block text-xs font-semibold text-slate-700 mb-1.5">Personne qui invite</label>
+          <select id="meal-host" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="meal-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Date</label>
+            <input id="meal-date" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label for="meal-time" class="block text-xs font-semibold text-slate-700 mb-1.5">Heure souhaitée</label>
+            <input id="meal-time" type="time" value="19:30" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+        <div>
+          <label for="meal-title" class="block text-xs font-semibold text-slate-700 mb-1.5">Idée de menu ou thème</label>
+          <input id="meal-title" type="text" required placeholder="Ex. Raclette d'hiver, crêpes maison, pâtes..." class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Membres conviés</label>
+          <div id="meal-invitees-picker" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div id="meal-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-meal" class="px-4 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">Annuler</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition cursor-pointer">Envoyer l'invitation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE CONFIRMATION SUPPRESSION -->
+  <div id="modal-delete" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+      <h3 id="delete-modal-title" class="text-base font-bold text-slate-900 mb-1.5">Supprimer cet élément ?</h3>
+      <p id="delete-modal-desc" class="text-sm text-slate-500 mb-5">Cette action retirera l'entrée du calendrier familial.</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Garder</button>
+        <button id="btn-confirm-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE DÉTAILS JOURNÉE -->
+  <div id="modal-day-details" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-100 max-h-[88vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Programme de la journée</p>
+          <h3 id="day-modal-title" class="text-lg sm:text-xl font-bold text-slate-900 capitalize mt-0.5">—</h3>
+        </div>
+        <button type="button" data-close-modal="modal-day-details" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+
+      <div id="day-modal-events" class="space-y-3 py-4 overflow-y-auto custom-scroll flex-1"></div>
+
+      <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="modal-day-add-vacation" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 transition cursor-pointer">+ Congés</button>
+          <button id="modal-day-add-meal" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 transition cursor-pointer">+ Repas</button>
+        </div>
+        <button type="button" data-close-modal="modal-day-details" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Configuration Firebase du projet familial
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyA752U4Bz0ctEGfQewkJ2oQY9LgchXe7KQ",
+        authDomain: "calendrier-famille-035.firebaseapp.com",
+        projectId: "calendrier-famille-035",
+        storageBucket: "calendrier-famille-035.firebasestorage.app",
+        messagingSenderId: "1007862923432",
+        appId: "1:1007862923432:web:73c6ce7cded49e2c1a429d"
+      };
+
+      const MEMBER_STYLES = [
+        { key: 'emerald', emoji: '🌿', pillClass: 'bg-emerald-100 text-emerald-900 border-emerald-200', dotClass: 'bg-emerald-500' },
+        { key: 'sky',     emoji: '⛵', pillClass: 'bg-sky-100 text-sky-900 border-sky-200',         dotClass: 'bg-sky-500' },
+        { key: 'purple',  emoji: '🎨', pillClass: 'bg-purple-100 text-purple-900 border-purple-200', dotClass: 'bg-purple-500' },
+        { key: 'rose',    emoji: '🌷', pillClass: 'bg-rose-100 text-rose-900 border-rose-200',     dotClass: 'bg-rose-500' },
+        { key: 'amber',   emoji: '🌻', pillClass: 'bg-amber-100 text-amber-950 border-amber-200',  dotClass: 'bg-amber-500' },
+        { key: 'indigo',  emoji: '✨', pillClass: 'bg-indigo-100 text-indigo-900 border-indigo-200', dotClass: 'bg-indigo-500' }
+      ];
+
+      function toDateKey(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(key, days) {
+        const d = parseDateKey(key);
+        d.setDate(d.getDate() + days);
+        return toDateKey(d);
+      }
+
+      function diffDaysInclusive(startKey, endKey) {
+        const s = parseDateKey(startKey);
+        const e = parseDateKey(endKey);
+        const msPerDay = 1000 * 60 * 60 * 24;
+        return Math.round((e - s) / msPerDay) + 1;
+      }
+
+      function formatFrenchDate(key, options = { weekday: 'long', day: 'numeric', month: 'long' }) {
+        return parseDateKey(key).toLocaleDateString('fr-FR', options);
+      }
+
+      // Convertit une saisie jj/mm/aaaa (ou aaaa-mm-jj existante) vers aaaa-mm-jj, ou invalide si mal formée
+      function parseFrenchDateToIso(rawValue) {
+        const trimmed = String(rawValue || '').trim();
+        if (!trimmed) return { valid: true, iso: '' };
+
+        let day, month, year;
+        const frMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
+        const isoMatch = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
+
+        if (frMatch) {
+          day = Number(frMatch[1]);
+          month = Number(frMatch[2]);
+          year = Number(frMatch[3]);
+        } else if (isoMatch) {
+          year = Number(isoMatch[1]);
+          month = Number(isoMatch[2]);
+          day = Number(isoMatch[3]);
+        } else {
+          return { valid: false, iso: '' };
+        }
+
+        if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900 || year > 2100) {
+          return { valid: false, iso: '' };
+        }
+
+        const checkDate = new Date(year, month - 1, day);
+        if (
+          checkDate.getFullYear() !== year ||
+          checkDate.getMonth() !== month - 1 ||
+          checkDate.getDate() !== day
+        ) {
+          return { valid: false, iso: '' };
+        }
+
+        const iso = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        return { valid: true, iso };
+      }
+
+      // Formate une date enregistrée (aaaa-mm-jj ou jj/mm/aaaa) en jj/mm/aaaa pour affichage dans le champ
+      function formatStoredDateToFrench(dateStr) {
+        const trimmed = String(dateStr || '').trim();
+        if (!trimmed) return '';
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return trimmed;
+        const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+        if (isoMatch) {
+          return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+        }
+        return trimmed;
+      }
+
+      // Formate automatiquement les chiffres saisis en jj/mm/aaaa (ex. 14071990 -> 14/07/1990)
+      function attachAutoSlashDateInputs() {
+        const dateInputIds = [
+          'member-birthday',
+          'member-nameday',
+          'edit-member-birthday',
+          'edit-member-nameday'
+        ];
+
+        dateInputIds.forEach((id) => {
+          const input = document.getElementById(id);
+          if (!input) return;
+
+          input.addEventListener('input', () => {
+            const digitsOnly = input.value.replace(/\D/g, '').slice(0, 8);
+            let formatted = '';
+            if (digitsOnly.length <= 2) {
+              formatted = digitsOnly;
+            } else if (digitsOnly.length <= 4) {
+              formatted = `${digitsOnly.slice(0, 2)}/${digitsOnly.slice(2)}`;
+            } else {
+              formatted = `${digitsOnly.slice(0, 2)}/${digitsOnly.slice(2, 4)}/${digitsOnly.slice(4)}`;
+            }
+            if (input.value !== formatted) {
+              input.value = formatted;
+            }
+          });
+        });
+      }
+
+      function getMonthDaySuffix(dateStr) {
+        const parsed = parseFrenchDateToIso(dateStr);
+        if (parsed.valid && parsed.iso) {
+          const [, mStr, dStr] = parsed.iso.split('-');
+          return `-${mStr}-${dStr}`;
+        }
+        const parts = String(dateStr || '').split('-');
+        if (parts.length === 3) {
+          return `-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`;
+        }
+        return '';
+      }
+
+      function formatDayMonth(dateStr) {
+        if (!dateStr) return 'Non renseignée';
+        const parsed = parseFrenchDateToIso(dateStr);
+        if (parsed.valid && parsed.iso) {
+          const [, monthStr, dayStr] = parsed.iso.split('-');
+          const sample = new Date(2000, Number(monthStr) - 1, Number(dayStr));
+          return sample.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+        }
+        return dateStr;
+      }
+
+      const todayObj = new Date();
+      const todayKey = toDateKey(todayObj);
+
+      let familyMembers = [];
+      let cloudBridge = null;
+      let usingCloud = false;
+      let initialMembersLoaded = false;
+      let initialEventsLoaded = false;
+      const knownEventsMap = new Map();
+      const knownMembersMap = new Map();
+
+      const state = {
+        isLoggedIn: false,
+        currentMemberId: '',
+        currentUserEmail: '',
+        viewYear: todayObj.getFullYear(),
+        viewMonth: todayObj.getMonth(),
+        selectedDateKey: todayKey,
+        filterType: 'all',
+        selectedStyleKey: 'emerald',
+        editingMemberStyleKey: 'emerald',
+        selectedVacationMembers: [],
+        selectedMealInvitees: [],
+        pendingDelete: null,
+        events: []
+      };
+
+      function getStyleConfig(styleKey) {
+        return MEMBER_STYLES.find((s) => s.key === styleKey) || MEMBER_STYLES[0];
+      }
+
+      function enrichMember(raw) {
+        const style = getStyleConfig(raw.styleKey);
+        return {
+          ...raw,
+          name: raw.firstName || 'Membre',
+          fullName: `${raw.firstName || ''} ${raw.lastName || ''}`.trim() || 'Membre',
+          emoji: style.emoji,
+          pillClass: style.pillClass,
+          dotClass: style.dotClass
+        };
+      }
+
+      // Retourne la liste affichée des membres, en garantissant la fiche du membre connecté même si son docId diffère de son uid
+      function getDisplayMembers() {
+        const list = [...familyMembers];
+        if (state.isLoggedIn && state.currentMemberId) {
+          const emailLower = (state.currentUserEmail || '').toLowerCase();
+          const hasSelf = list.some(
+            (m) =>
+              m.id === state.currentMemberId ||
+              m.ownerId === state.currentMemberId ||
+              (emailLower && (m.email || '').toLowerCase() === emailLower)
+          );
+          if (!hasSelf) {
+            list.unshift({
+              id: state.currentMemberId,
+              ownerId: state.currentMemberId,
+              firstName: emailLower ? emailLower.split('@')[0] : 'Moi',
+              lastName: '',
+              email: state.currentUserEmail || '',
+              styleKey: 'emerald'
+            });
+          }
+        }
+        return list;
+      }
+
+      function getMember(id) {
+        const all = getDisplayMembers();
+        const found = all.find((m) => m.id === id);
+        if (found) return enrichMember(found);
+        return enrichMember({ id: id || 'membre', firstName: 'Membre', lastName: '', styleKey: 'emerald' });
+      }
+
+      function canDeleteEvent(ev) {
+        if (!ev) return false;
+        const ownerId = ev.creatorId || ev.memberId;
+        return ownerId === state.currentMemberId;
+      }
+
+      // Vérifie si l'utilisateur connecté peut modifier ou supprimer la fiche d'un membre
+      function canEditMember(rawOrEnrichedMember) {
+        if (!rawOrEnrichedMember || !state.isLoggedIn || !state.currentMemberId) return false;
+        const emailLower = (state.currentUserEmail || '').toLowerCase();
+        const memberEmailLower = (rawOrEnrichedMember.email || '').toLowerCase();
+        const isOwnProfile =
+          rawOrEnrichedMember.id === state.currentMemberId ||
+          rawOrEnrichedMember.ownerId === state.currentMemberId ||
+          (emailLower && memberEmailLower && emailLower === memberEmailLower);
+        const isChildProfile = Boolean(rawOrEnrichedMember.isChild);
+        return isOwnProfile || isChildProfile;
+      }
+
+      function upsertLocalMember(memberObj) {
+        const idx = familyMembers.findIndex((m) => m.id === memberObj.id);
+        if (idx >= 0) familyMembers[idx] = { ...familyMembers[idx], ...memberObj };
+        else familyMembers.push(memberObj);
+      }
+
+      function removeLocalMember(memberId) {
+        familyMembers = familyMembers.filter((m) => m.id !== memberId);
+      }
+
+      function upsertLocalEvent(eventObj) {
+        const idx = state.events.findIndex((e) => String(e.id) === String(eventObj.id));
+        if (idx >= 0) state.events[idx] = { ...state.events[idx], ...eventObj };
+        else state.events.push(eventObj);
+      }
+
+      function removeLocalEvent(eventId) {
+        state.events = state.events.filter((ev) => String(ev.id) !== String(eventId));
+      }
+
+      async function saveMemberToStore(memberObj) {
+        upsertLocalMember(memberObj);
+        if (usingCloud && cloudBridge?.saveMember) {
+          await cloudBridge.saveMember(memberObj);
+        }
+      }
+
+      async function deleteMemberFromStore(memberId) {
+        removeLocalMember(memberId);
+        if (usingCloud && cloudBridge?.deleteMember) {
+          await cloudBridge.deleteMember(memberId);
+        }
+      }
+
+      async function saveEventToStore(eventObj) {
+        upsertLocalEvent(eventObj);
+        if (usingCloud && cloudBridge?.saveEvent) {
+          await cloudBridge.saveEvent(eventObj);
+        }
+      }
+
+      async function deleteEventFromStore(eventId) {
+        removeLocalEvent(eventId);
+        if (usingCloud && cloudBridge?.deleteEvent) {
+          await cloudBridge.deleteEvent(eventId);
+        }
+      }
+
+      function formatAuthError(err) {
+        const code = err?.code || '';
+        if (code === 'auth/email-already-in-use') {
+          return 'Cette adresse e-mail possède déjà un compte. Utilisez l’onglet « Se connecter ».';
+        }
+        if (code === 'auth/invalid-email') {
+          return 'Veuillez saisir une adresse e-mail valide.';
+        }
+        if (code === 'auth/weak-password') {
+          return 'Le mot de passe doit contenir au moins 6 caractères.';
+        }
+        if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+          return 'E-mail ou mot de passe incorrect. Vérifiez vos identifiants ou créez votre compte.';
+        }
+        if (code === 'auth/network-request-failed') {
+          return 'Problème réseau avec Firebase. Vérifiez votre connexion ou les domaines autorisés.';
+        }
+        return err?.message || 'Une erreur est survenue lors de l’authentification.';
+      }
+
+      function getEventsForDate(dateKey) {
+        const results = [];
+        const [, monthStr, dayStr] = dateKey.split('-');
+        const monthDaySuffix = `-${monthStr}-${dayStr}`;
+
+        state.events.forEach((ev) => {
+          if (ev.type === 'vacation' && dateKey >= ev.startDate && dateKey <= ev.endDate) {
+            results.push(ev);
+          } else if (ev.type === 'meal' && ev.date === dateKey) {
+            results.push(ev);
+          }
+        });
+
+        getDisplayMembers().forEach((raw) => {
+          const member = enrichMember(raw);
+          if (member.birthday && getMonthDaySuffix(member.birthday) === monthDaySuffix) {
+            results.push({
+              id: `bday-${member.id}-${dateKey}`,
+              type: 'celebration',
+              celebrationKind: 'birthday',
+              memberId: member.id,
+              date: dateKey,
+              title: `Anniversaire de ${member.fullName}`
+            });
+          }
+          if (member.nameDay && getMonthDaySuffix(member.nameDay) === monthDaySuffix) {
+            results.push({
+              id: `nday-${member.id}-${dateKey}`,
+              type: 'celebration',
+              celebrationKind: 'nameday',
+              memberId: member.id,
+              date: dateKey,
+              title: `Fête de ${member.fullName}`
+            });
+          }
+        });
+
+        return results;
+      }
+
+      function renderLoginScreen() {
+        const screen = document.getElementById('login-screen');
+        const notice = document.getElementById('firebase-config-notice');
+        if (!screen) return;
+
+        if (notice) {
+          notice.classList.toggle('hidden', usingCloud);
+        }
+
+        if (state.isLoggedIn) {
+          screen.classList.add('hidden');
+          screen.style.display = 'none';
+          return;
+        }
+
+        screen.classList.remove('hidden');
+        screen.style.display = 'flex';
+      }
+
+      function renderMemberSwitcher() {
+        const allMembers = getDisplayMembers();
+        const countBadge = document.getElementById('settings-members-count');
+        const memberBadge = document.getElementById('connected-member-badge');
+        const syncLabel = document.getElementById('sync-status-label');
+        if (countBadge) countBadge.textContent = String(allMembers.length);
+        if (memberBadge) {
+          const active = getMember(state.currentMemberId);
+          memberBadge.textContent = state.isLoggedIn ? `${active.emoji} ${active.fullName}` : 'Non connecté';
+        }
+        if (syncLabel) {
+          syncLabel.textContent = usingCloud ? 'Synchronisé en direct' : 'Mode local';
+        }
+      }
+
+      function renderCalendar() {
+        const grid = document.getElementById('calendar-grid');
+        const monthLabel = document.getElementById('current-month-label');
+        if (!grid) return;
+
+        const firstDayOfMonth = new Date(state.viewYear, state.viewMonth, 1);
+        if (monthLabel) {
+          monthLabel.textContent = firstDayOfMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        }
+
+        const startWeekday = (firstDayOfMonth.getDay() + 6) % 7;
+        const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+        const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+
+        grid.innerHTML = '';
+
+        for (let cellIndex = 0; cellIndex < totalCells; cellIndex++) {
+          const dayOffset = cellIndex - startWeekday;
+          const cellDate = new Date(state.viewYear, state.viewMonth, 1 + dayOffset);
+          const cellKey = toDateKey(cellDate);
+          const inCurrentMonth = cellDate.getMonth() === state.viewMonth;
+          const isToday = cellKey === todayKey;
+          const isSelected = cellKey === state.selectedDateKey;
+
+          const allEvents = getEventsForDate(cellKey);
+          const visibleEvents = state.filterType === 'all'
+            ? allEvents
+            : allEvents.filter((ev) => ev.type === state.filterType);
+
+          const cellBtn = document.createElement('button');
+          cellBtn.type = 'button';
+          cellBtn.className = [
+            'min-h-[82px] sm:min-h-[100px] p-1.5 sm:p-2 rounded-2xl border text-left flex flex-col justify-between transition cursor-pointer overflow-hidden',
+            inCurrentMonth ? 'bg-white hover:bg-slate-50/90' : 'bg-slate-50/70 text-slate-400 hover:bg-slate-100/70',
+            isSelected ? 'border-emerald-500 ring-2 ring-emerald-500/25' : 'border-slate-200/70'
+          ].join(' ');
+
+          const badgesHtml = visibleEvents.slice(0, 3).map((ev) => {
+            if (ev.type === 'vacation') {
+              const ids = Array.isArray(ev.memberIds) && ev.memberIds.length > 0 ? ev.memberIds : [ev.memberId];
+              const names = ids.map((id) => getMember(id).name).join(', ');
+              return `<div class="truncate text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-lg bg-sky-100 text-sky-900">🏖️ ${escapeHtml(names)}</div>`;
+            }
+            if (ev.type === 'meal') {
+              return `<div class="truncate text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-950">🍽️ ${escapeHtml(ev.title)}</div>`;
+            }
+            const icon = ev.celebrationKind === 'birthday' ? '🎂' : '💐';
+            return `<div class="truncate text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-lg bg-pink-100 text-pink-900">${icon} ${escapeHtml(ev.title)}</div>`;
+          }).join('');
+
+          const extraCount = visibleEvents.length > 3
+            ? `<span class="text-[10px] font-semibold text-slate-500 px-1">+${visibleEvents.length - 3} autre(s)</span>`
+            : '';
+
+          cellBtn.innerHTML = `
+            <div class="flex items-center justify-between w-full mb-1">
+              <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center ${
+                isToday ? 'bg-emerald-600 text-white' : inCurrentMonth ? 'text-slate-800' : 'text-slate-400'
+              }">${cellDate.getDate()}</span>
+            </div>
+            <div class="space-y-1 w-full">
+              ${badgesHtml}
+              ${extraCount}
+            </div>
+          `;
+
+          cellBtn.addEventListener('click', () => {
+            state.selectedDateKey = cellKey;
+            renderCalendar();
+            openDayDetailsModal(cellKey);
+          });
+
+          grid.appendChild(cellBtn);
+        }
+      }
+
+      function renderUpcomingLists() {
+        const mealsSection = document.getElementById('meal-invitations-section');
+        const mealsContainer = document.getElementById('upcoming-meals');
+        const mealBadge = document.getElementById('meal-count-badge');
+        const eventsContainer = document.getElementById('upcoming-events-list');
+        const eventsBadge = document.getElementById('upcoming-events-badge');
+
+        const pendingMeals = state.events
+          .filter((ev) => {
+            if (ev.type !== 'meal' || ev.date < todayKey) return false;
+            const invitees = Array.isArray(ev.invitees) ? ev.invitees : [];
+            if (!invitees.includes(state.currentMemberId)) return false;
+            const myResp = ev.responses?.[state.currentMemberId] || 'pending';
+            return myResp === 'pending' || myResp === 'maybe';
+          })
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        if (mealBadge) mealBadge.textContent = String(pendingMeals.length);
+        if (mealsSection) {
+          mealsSection.classList.toggle('hidden', pendingMeals.length === 0);
+        }
+
+        if (mealsContainer) {
+          mealsContainer.innerHTML = pendingMeals.map((meal) => {
+            const host = getMember(meal.memberId);
+            const canDelete = canDeleteEvent(meal);
+            return `
+              <div class="p-3.5 rounded-2xl border border-amber-200/80 bg-amber-50/50 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">🍽️ ${escapeHtml(meal.title)}</p>
+                    <p class="text-xs text-slate-600 mt-0.5">
+                      Proposé par <strong>${escapeHtml(host.fullName)}</strong> • ${formatFrenchDate(meal.date)} à ${escapeHtml(meal.time || '19:30')}
+                    </p>
+                  </div>
+                  ${canDelete ? `<button data-delete-id="${meal.id}" type="button" class="delete-event-btn text-xs text-rose-600 hover:underline font-semibold cursor-pointer">Supprimer</button>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button data-rsvp-id="${meal.id}" data-rsvp="yes" type="button" class="rsvp-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">✓ Je viens</button>
+                  <button data-rsvp-id="${meal.id}" data-rsvp="maybe" type="button" class="rsvp-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">? Peut-être</button>
+                  <button data-rsvp-id="${meal.id}" data-rsvp="no" type="button" class="rsvp-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200/80 hover:bg-slate-300 text-slate-700 transition cursor-pointer">✕ Absent</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+          bindDynamicEventActions(mealsContainer, () => renderUpcomingLists());
+        }
+
+        const horizonKey = addDays(todayKey, 15);
+        const upcomingItems = [];
+
+        state.events.forEach((ev) => {
+          if (ev.type === 'vacation' && ev.endDate >= todayKey && ev.startDate <= horizonKey) {
+            const ids = Array.isArray(ev.memberIds) && ev.memberIds.length > 0 ? ev.memberIds : [ev.memberId];
+            const names = ids.map((id) => getMember(id).name).join(', ');
+            upcomingItems.push({
+              sortDate: ev.startDate < todayKey ? todayKey : ev.startDate,
+              dateKey: ev.startDate,
+              badge: 'bg-sky-50 border-sky-200/80',
+              title: `🏖️ Congés — ${names}`,
+              subtitle: `${formatFrenchDate(ev.startDate, { day: 'numeric', month: 'short' })} au ${formatFrenchDate(ev.endDate, { day: 'numeric', month: 'short' })}${ev.location ? ` • ${ev.location}` : ''}`
+            });
+          } else if (ev.type === 'meal' && ev.date >= todayKey && ev.date <= horizonKey) {
+            const host = getMember(ev.memberId);
+            upcomingItems.push({
+              sortDate: ev.date,
+              dateKey: ev.date,
+              badge: 'bg-amber-50 border-amber-200/80',
+              title: `🍽️ ${ev.title}`,
+              subtitle: `${formatFrenchDate(ev.date)} à ${ev.time || '19:30'} • Chez ${host.name}`
+            });
+          }
+        });
+
+        const allMembers = getDisplayMembers();
+        for (let offset = 0; offset <= 15; offset++) {
+          const checkKey = addDays(todayKey, offset);
+          const [, mStr, dStr] = checkKey.split('-');
+          const suffix = `-${mStr}-${dStr}`;
+          allMembers.forEach((raw) => {
+            const m = enrichMember(raw);
+            if (m.birthday && getMonthDaySuffix(m.birthday) === suffix) {
+              upcomingItems.push({
+                sortDate: checkKey,
+                dateKey: checkKey,
+                badge: 'bg-pink-50 border-pink-200/80',
+                title: `🎂 Anniversaire de ${m.fullName}`,
+                subtitle: formatFrenchDate(checkKey)
+              });
+            }
+            if (m.nameDay && getMonthDaySuffix(m.nameDay) === suffix) {
+              upcomingItems.push({
+                sortDate: checkKey,
+                dateKey: checkKey,
+                badge: 'bg-purple-50 border-purple-200/80',
+                title: `💐 Fête de ${m.fullName}`,
+                subtitle: formatFrenchDate(checkKey)
+              });
+            }
+          });
+        }
+
+        upcomingItems.sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+        if (eventsBadge) eventsBadge.textContent = String(upcomingItems.length);
+
+        if (eventsContainer) {
+          if (upcomingItems.length === 0) {
+            eventsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Aucun événement prévu dans les 15 prochains jours.</p>`;
+          } else {
+            eventsContainer.innerHTML = upcomingItems.map((item) => `
+              <button data-focus-date="${item.dateKey}" type="button" class="focus-date-btn w-full text-left p-3 rounded-2xl border ${item.badge} hover:opacity-90 transition cursor-pointer">
+                <p class="text-xs font-bold text-slate-900">${escapeHtml(item.title)}</p>
+                <p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(item.subtitle)}</p>
+              </button>
+            `).join('');
+
+            eventsContainer.querySelectorAll('.focus-date-btn').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const dk = btn.getAttribute('data-focus-date');
+                if (dk) focusDate(dk);
+              });
+            });
+          }
+        }
+      }
+
+      function renderDayDetailsModal(dateKey) {
+        const titleEl = document.getElementById('day-modal-title');
+        const listEl = document.getElementById('day-modal-events');
+        if (titleEl) titleEl.textContent = formatFrenchDate(dateKey, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        if (!listEl) return;
+
+        const dayEvents = getEventsForDate(dateKey);
+        if (dayEvents.length === 0) {
+          listEl.innerHTML = `
+            <div class="text-center py-8 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+              <p class="text-sm font-medium text-slate-600">Rien de prévu ce jour-là</p>
+              <p class="text-xs text-slate-400 mt-1">Utilisez les boutons ci-dessous pour poser des congés ou proposer un repas.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = dayEvents.map((ev) => {
+          if (ev.type === 'vacation') {
+            const ids = Array.isArray(ev.memberIds) && ev.memberIds.length > 0 ? ev.memberIds : [ev.memberId];
+            const names = ids.map((id) => getMember(id).fullName).join(', ');
+            const canDelete = canDeleteEvent(ev);
+            return `
+              <div class="p-4 rounded-2xl border border-sky-200 bg-sky-50/70 space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-sm font-bold text-sky-950">🏖️ Congés : ${escapeHtml(names)}</p>
+                  ${canDelete ? `<button data-delete-id="${ev.id}" type="button" class="delete-event-btn text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Supprimer</button>` : ''}
+                </div>
+                <p class="text-xs text-sky-900">Du ${formatFrenchDate(ev.startDate)} au ${formatFrenchDate(ev.endDate)}</p>
+                ${ev.location ? `<p class="text-xs text-slate-700">📍 Lieu : <strong>${escapeHtml(ev.location)}</strong></p>` : ''}
+                ${ev.note ? `<p class="text-xs text-slate-600">📝 ${escapeHtml(ev.note)}</p>` : ''}
+              </div>
+            `;
+          }
+
+          if (ev.type === 'meal') {
+            const host = getMember(ev.memberId);
+            const canDelete = canDeleteEvent(ev);
+            const invitees = Array.isArray(ev.invitees) ? ev.invitees : [];
+            const responsesHtml = invitees.map((id) => {
+              const m = getMember(id);
+              const status = ev.responses?.[id] || (id === ev.memberId ? 'hosting' : 'pending');
+              const map = {
+                hosting: 'Organise',
+                yes: '✓ Vient',
+                maybe: '? Peut-être',
+                no: '✕ Absent',
+                pending: '⏳ En attente'
+              };
+              return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium bg-white border border-amber-200">${escapeHtml(m.name)} : <strong>${map[status] || status}</strong></span>`;
+            }).join('');
+
+            return `
+              <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/70 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">🍽️ ${escapeHtml(ev.title)}</p>
+                    <p class="text-xs text-slate-600">Organisé par <strong>${escapeHtml(host.fullName)}</strong> à ${escapeHtml(ev.time || '19:30')}</p>
+                  </div>
+                  ${canDelete ? `<button data-delete-id="${ev.id}" type="button" class="delete-event-btn text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Supprimer</button>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1.5">${responsesHtml}</div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <button data-rsvp-id="${ev.id}" data-rsvp="yes" type="button" class="rsvp-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">✓ Je viens</button>
+                  <button data-rsvp-id="${ev.id}" data-rsvp="maybe" type="button" class="rsvp-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 cursor-pointer">? Peut-être</button>
+                  <button data-rsvp-id="${ev.id}" data-rsvp="no" type="button" class="rsvp-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer">✕ Absent</button>
+                </div>
+              </div>
+            `;
+          }
+
+          const icon = ev.celebrationKind === 'birthday' ? '🎂' : '💐';
+          const memberObj = getMember(ev.memberId);
+          const allowEditMember = canEditMember(memberObj);
+          return `
+            <div class="p-4 rounded-2xl border border-pink-200 bg-pink-50/70 flex items-center justify-between gap-2">
+              <p class="text-sm font-bold text-pink-950">${icon} ${escapeHtml(ev.title)}</p>
+              ${allowEditMember
+                ? `<button data-open-member-edit="${ev.memberId}" type="button" class="edit-member-from-cal-btn text-xs font-semibold text-pink-800 hover:underline cursor-pointer">Modifier la fiche</button>`
+                : `<span class="text-[11px] font-medium text-pink-700/70">Lecture seule</span>`}
+            </div>
+          `;
+        }).join('');
+
+        bindDynamicEventActions(listEl, () => renderDayDetailsModal(dateKey));
+      }
+
+      function openDayDetailsModal(dateKey) {
+        renderDayDetailsModal(dateKey);
+        openModal('modal-day-details');
+      }
+
+      function renderStylePicker() {
+        const picker = document.getElementById('member-preset-picker');
+        if (!picker) return;
+        picker.innerHTML = '';
+
+        MEMBER_STYLES.forEach((style) => {
+          const isSelected = state.selectedStyleKey === style.key;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer',
+            style.pillClass,
+            isSelected ? 'ring-2 ring-emerald-500 ring-offset-1 scale-[1.02]' : 'opacity-80 hover:opacity-100'
+          ].join(' ');
+          btn.innerHTML = `<span>${style.emoji}</span><span>${isSelected ? '✓' : style.key}</span>`;
+          btn.addEventListener('click', () => {
+            state.selectedStyleKey = style.key;
+            renderStylePicker();
+          });
+          picker.appendChild(btn);
+        });
+      }
+
+      function renderEditMemberStylePicker() {
+        const picker = document.getElementById('edit-member-preset-picker');
+        if (!picker) return;
+        picker.innerHTML = '';
+
+        MEMBER_STYLES.forEach((style) => {
+          const isSelected = state.editingMemberStyleKey === style.key;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer',
+            style.pillClass,
+            isSelected ? 'ring-2 ring-emerald-500 ring-offset-1 scale-[1.02]' : 'opacity-80 hover:opacity-100'
+          ].join(' ');
+          btn.innerHTML = `<span>${style.emoji}</span><span>${isSelected ? '✓' : style.key}</span>`;
+          btn.addEventListener('click', () => {
+            state.editingMemberStyleKey = style.key;
+            renderEditMemberStylePicker();
+          });
+          picker.appendChild(btn);
+        });
+      }
+
+      function focusDate(dateKey) {
+        if (!dateKey) return;
+        const dt = parseDateKey(dateKey);
+        state.selectedDateKey = dateKey;
+        state.viewYear = dt.getFullYear();
+        state.viewMonth = dt.getMonth();
+        renderCalendar();
+        renderUpcomingLists();
+        openDayDetailsModal(dateKey);
+      }
+
+      function openSettingsModal() {
+        renderMembersDirectory();
+        openModal('modal-settings');
+      }
+
+      function openCreateMemberModal() {
+        resetMemberForm();
+        openModal('modal-create-member');
+      }
+
+      function resetMemberForm() {
+        const submitBtn = document.getElementById('btn-submit-member');
+        const errEl = document.getElementById('member-form-error');
+        if (submitBtn) submitBtn.textContent = 'Créer la personne';
+        if (errEl) {
+          errEl.classList.add('hidden');
+          errEl.textContent = '';
+        }
+        ['member-firstname', 'member-lastname', 'member-address', 'member-email', 'member-phone', 'member-birthday', 'member-nameday'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        const isChildEl = document.getElementById('member-is-child');
+        if (isChildEl) isChildEl.checked = false;
+        state.selectedStyleKey = MEMBER_STYLES[familyMembers.length % MEMBER_STYLES.length].key;
+        renderStylePicker();
+      }
+
+      function populateMemberFormForEdit(memberId) {
+        const member = enrichMember(getMember(memberId));
+        if (!canEditMember(member)) {
+          showToast('Vous ne pouvez modifier que votre fiche ou une fiche enfant', '🔒');
+          return;
+        }
+        const titleEl = document.getElementById('edit-member-modal-title');
+        const errEl = document.getElementById('edit-member-form-error');
+        if (titleEl) titleEl.textContent = `Modifier ${member.fullName}`;
+        if (errEl) {
+          errEl.classList.add('hidden');
+          errEl.textContent = '';
+        }
+        document.getElementById('edit-member-id').value = member.id;
+        document.getElementById('edit-member-firstname').value = member.firstName || '';
+        document.getElementById('edit-member-lastname').value = member.lastName || '';
+        document.getElementById('edit-member-address').value = member.address || '';
+        document.getElementById('edit-member-email').value = member.email || '';
+        document.getElementById('edit-member-phone').value = member.phone || '';
+        document.getElementById('edit-member-birthday').value = formatStoredDateToFrench(member.birthday || '');
+        document.getElementById('edit-member-nameday').value = formatStoredDateToFrench(member.nameDay || '');
+        const editIsChildEl = document.getElementById('edit-member-is-child');
+        if (editIsChildEl) editIsChildEl.checked = Boolean(member.isChild);
+        state.editingMemberStyleKey = member.styleKey || 'emerald';
+        renderEditMemberStylePicker();
+        openModal('modal-edit-member');
+      }
+
+      function renderMembersDirectory() {
+        const allMembers = getDisplayMembers();
+        const listEl = document.getElementById('members-directory-list');
+        const totalEl = document.getElementById('directory-total');
+        if (totalEl) totalEl.textContent = String(allMembers.length);
+        if (!listEl) return;
+
+        listEl.innerHTML = '';
+
+        if (allMembers.length === 0) {
+          listEl.innerHTML = `
+            <div class="col-span-full text-center py-8 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+              <p class="text-sm font-medium text-slate-600">Aucune personne enregistrée</p>
+              <p class="text-xs text-slate-400 mt-1">Cliquez sur « + Nouvelle personne » pour ajouter un membre de la famille.</p>
+            </div>
+          `;
+          return;
+        }
+
+        allMembers.forEach((raw) => {
+          const member = enrichMember(raw);
+          const isCurrent = member.id === state.currentMemberId;
+          const editable = canEditMember(member);
+
+          const card = document.createElement('div');
+          card.className = [
+            'p-4 rounded-2xl border bg-white flex flex-col justify-between gap-3 transition',
+            isCurrent ? 'border-emerald-400 ring-2 ring-emerald-500/15' : 'border-slate-200/80'
+          ].join(' ');
+
+          card.innerHTML = `
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-10 h-10 shrink-0 rounded-2xl border flex items-center justify-center text-xl ${member.pillClass}">${member.emoji}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(member.fullName)}</p>
+                      ${member.isChild ? '<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">👶 Enfant</span>' : ''}
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate">${member.address ? escapeHtml(member.address) : 'Adresse non renseignée'}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="text-xs text-slate-600 space-y-1 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100">
+                <p class="truncate">✉️ ${member.email ? escapeHtml(member.email) : '<span class="text-slate-400">E-mail non renseigné</span>'}</p>
+                <p class="truncate">📞 ${member.phone ? escapeHtml(member.phone) : '<span class="text-slate-400">Téléphone non renseigné</span>'}</p>
+                <p>🎂 Anniversaire : <strong>${formatDayMonth(member.birthday)}</strong></p>
+                <p>💐 Fête : <strong>${formatDayMonth(member.nameDay)}</strong></p>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              ${editable
+                ? `<div class="flex items-center gap-1.5">
+                    <button data-edit-member="${member.id}" type="button" class="edit-member-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">Modifier</button>
+                    <button data-delete-member="${member.id}" type="button" class="delete-member-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 transition cursor-pointer">Supprimer</button>
+                  </div>`
+                : `<span class="text-[11px] font-medium text-slate-400">🔒 Lecture seule</span>`}
+            </div>
+          `;
+
+          listEl.appendChild(card);
+        });
+
+        listEl.querySelectorAll('.edit-member-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-edit-member');
+            populateMemberFormForEdit(id);
+          });
+        });
+
+        listEl.querySelectorAll('.delete-member-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-member');
+            const targetMember = getMember(id);
+            if (!canEditMember(targetMember)) {
+              showToast('Vous ne pouvez supprimer que votre fiche ou une fiche enfant', '🔒');
+              return;
+            }
+            const currentAll = getDisplayMembers();
+            if (currentAll.length <= 1) {
+              showToast('Gardez au moins une personne dans la famille', '⚠️');
+              return;
+            }
+            state.pendingDelete = { kind: 'member', id };
+            const titleEl = document.getElementById('delete-modal-title');
+            const descEl = document.getElementById('delete-modal-desc');
+            if (titleEl) titleEl.textContent = `Supprimer ${targetMember.fullName} ?`;
+            if (descEl) descEl.textContent = 'Cette personne sera retirée de la liste des membres et des invitations.';
+            openModal('modal-delete');
+          });
+        });
+      }
+
+      function initEvents() {
+        const tabLogin = document.getElementById('auth-tab-login');
+        const tabRegister = document.getElementById('auth-tab-register');
+        const formLogin = document.getElementById('form-auth-login');
+        const formRegister = document.getElementById('form-auth-register');
+
+        tabLogin?.addEventListener('click', () => {
+          tabLogin.className = 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer';
+          tabRegister.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          formLogin?.classList.remove('hidden');
+          formRegister?.classList.add('hidden');
+        });
+
+        tabRegister?.addEventListener('click', () => {
+          tabRegister.className = 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer';
+          tabLogin.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          formRegister?.classList.remove('hidden');
+          formLogin?.classList.add('hidden');
+        });
+
+        formLogin?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = (document.getElementById('login-email')?.value || '').trim().toLowerCase();
+          const password = document.getElementById('login-password')?.value || '';
+          const errEl = document.getElementById('auth-login-error');
+          if (errEl) errEl.classList.add('hidden');
+
+          if (!usingCloud || !cloudBridge?.signIn) {
+            const matched = familyMembers.find((m) => (m.email || '').toLowerCase() === email) || {
+              id: `local-${Date.now()}`,
+              firstName: email.split('@')[0] || 'Membre',
+              lastName: '',
+              email,
+              styleKey: 'emerald'
+            };
+            upsertLocalMember(matched);
+            state.currentMemberId = matched.id;
+            state.currentUserEmail = email;
+            state.isLoggedIn = true;
+            renderLoginScreen();
+            renderMemberSwitcher();
+            renderCalendar();
+            renderUpcomingLists();
+            showToast(`Bienvenue ${matched.firstName} !`, '👋');
+            return;
+          }
+
+          try {
+            const user = await cloudBridge.signIn(email, password);
+            state.currentMemberId = user.uid;
+            state.currentUserEmail = user.email || email;
+            state.isLoggedIn = true;
+            renderLoginScreen();
+            renderMemberSwitcher();
+            showToast('Connexion réussie !', '✅');
+          } catch (error) {
+            if (errEl) {
+              errEl.textContent = formatAuthError(error);
+              errEl.classList.remove('hidden');
+            }
+          }
+        });
+
+        formRegister?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const firstName = (document.getElementById('reg-firstname')?.value || '').trim();
+          const lastName = (document.getElementById('reg-lastname')?.value || '').trim();
+          const email = (document.getElementById('reg-email')?.value || '').trim().toLowerCase();
+          const password = document.getElementById('reg-password')?.value || '';
+          const errEl = document.getElementById('auth-register-error');
+          if (errEl) errEl.classList.add('hidden');
+
+          if (!firstName || !lastName || !email || password.length < 6) {
+            if (errEl) {
+              errEl.textContent = 'Merci de renseigner votre prénom, nom, e-mail et un mot de passe d’au moins 6 caractères.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          const styleKey = MEMBER_STYLES[familyMembers.length % MEMBER_STYLES.length].key;
+
+          if (!usingCloud || !cloudBridge?.register) {
+            const newId = `membre-${Date.now()}`;
+            await saveMemberToStore({
+              id: newId,
+              ownerId: newId,
+              firstName,
+              lastName,
+              name: firstName,
+              address: '',
+              email,
+              phone: '',
+              birthday: '',
+              nameDay: '',
+              styleKey
+            });
+            state.currentMemberId = newId;
+            state.currentUserEmail = email;
+            state.isLoggedIn = true;
+            renderLoginScreen();
+            renderMemberSwitcher();
+            renderCalendar();
+            renderUpcomingLists();
+            showToast(`Bienvenue ${firstName} ! Votre compte est prêt.`, '🎉');
+            return;
+          }
+
+          try {
+            const uid = await cloudBridge.register(email, password, {
+              firstName,
+              lastName,
+              email,
+              styleKey
+            });
+            state.currentMemberId = uid;
+            state.currentUserEmail = email;
+            state.isLoggedIn = true;
+            renderLoginScreen();
+            renderMemberSwitcher();
+            showToast(`Bienvenue ${firstName} ! Votre compte est prêt.`, '🎉');
+          } catch (error) {
+            if (errEl) {
+              errEl.textContent = formatAuthError(error);
+              errEl.classList.remove('hidden');
+            }
+          }
+        });
+
+        document.getElementById('btn-forgot-password')?.addEventListener('click', async () => {
+          const email = (document.getElementById('login-email')?.value || '').trim();
+          const errEl = document.getElementById('auth-login-error');
+          if (!email) {
+            if (errEl) {
+              errEl.textContent = 'Saisissez d’abord votre adresse e-mail ci-dessus pour recevoir le lien de réinitialisation.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+          if (!usingCloud || !cloudBridge?.resetPassword) {
+            showToast('Réinitialisation e-mail disponible avec la connexion cloud active', 'ℹ️');
+            return;
+          }
+          try {
+            await cloudBridge.resetPassword(email);
+            showToast(`E-mail de réinitialisation envoyé à ${email}`, '✉️');
+          } catch (error) {
+            if (errEl) {
+              errEl.textContent = formatAuthError(error);
+              errEl.classList.remove('hidden');
+            }
+          }
+        });
+
+        document.getElementById('btn-logout')?.addEventListener('click', async () => {
+          if (usingCloud && cloudBridge?.signOut) {
+            await cloudBridge.signOut();
+          }
+          state.isLoggedIn = false;
+          state.currentMemberId = '';
+          state.currentUserEmail = '';
+          renderLoginScreen();
+          renderMemberSwitcher();
+          showToast('Vous êtes déconnecté', '⏻');
+        });
+
+        document.getElementById('btn-notifications')?.addEventListener('click', async () => {
+          await requestPhoneNotifications();
+        });
+
+        document.getElementById('tab-settings')?.addEventListener('click', openSettingsModal);
+        document.getElementById('btn-reset-member-form')?.addEventListener('click', openCreateMemberModal);
+
+        document.getElementById('form-member')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const firstName = (document.getElementById('member-firstname')?.value || '').trim();
+          const lastName = (document.getElementById('member-lastname')?.value || '').trim();
+          const address = (document.getElementById('member-address')?.value || '').trim();
+          const email = (document.getElementById('member-email')?.value || '').trim();
+          const phone = (document.getElementById('member-phone')?.value || '').trim();
+          const rawBirthday = (document.getElementById('member-birthday')?.value || '').trim();
+          const rawNameDay = (document.getElementById('member-nameday')?.value || '').trim();
+          const isChild = Boolean(document.getElementById('member-is-child')?.checked);
+          const errEl = document.getElementById('member-form-error');
+          if (errEl) errEl.classList.add('hidden');
+
+          if (!firstName || !lastName) {
+            if (errEl) {
+              errEl.textContent = 'Merci de renseigner au moins le prénom et le nom.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          const parsedBirthday = parseFrenchDateToIso(rawBirthday);
+          if (!parsedBirthday.valid) {
+            if (errEl) {
+              errEl.textContent = 'Date d’anniversaire invalide. Saisissez une date valide au format jj/mm/aaaa.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          const parsedNameDay = parseFrenchDateToIso(rawNameDay);
+          if (!parsedNameDay.valid) {
+            if (errEl) {
+              errEl.textContent = 'Date de fête invalide. Saisissez une date valide au format jj/mm/aaaa.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          const newId = `${firstName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'membre'}-${Date.now()}`;
+          await saveMemberToStore({
+            id: newId,
+            ownerId: state.currentMemberId,
+            isChild,
+            firstName,
+            lastName,
+            name: firstName,
+            address,
+            email,
+            phone,
+            birthday: parsedBirthday.iso,
+            nameDay: parsedNameDay.iso,
+            styleKey: state.selectedStyleKey
+          });
+          state.selectedMealInvitees.push(newId);
+
+          closeModal('modal-create-member');
+          resetMemberForm();
+          renderMemberSwitcher();
+          renderMembersDirectory();
+          renderCalendar();
+          renderUpcomingLists();
+          showToast(`${firstName} ${lastName} ajouté(e) à la famille !`, '🎉');
+        });
+
+        document.getElementById('form-edit-member')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const memberId = (document.getElementById('edit-member-id')?.value || '').trim();
+          const existing = getDisplayMembers().find((m) => m.id === memberId) || {};
+          if (!canEditMember(existing)) {
+            showToast('Vous ne pouvez modifier que votre fiche ou une fiche enfant', '🔒');
+            closeModal('modal-edit-member');
+            return;
+          }
+          const firstName = (document.getElementById('edit-member-firstname')?.value || '').trim();
+          const lastName = (document.getElementById('edit-member-lastname')?.value || '').trim();
+          const address = (document.getElementById('edit-member-address')?.value || '').trim();
+          const email = (document.getElementById('edit-member-email')?.value || '').trim();
+          const phone = (document.getElementById('edit-member-phone')?.value || '').trim();
+          const rawBirthday = (document.getElementById('edit-member-birthday')?.value || '').trim();
+          const rawNameDay = (document.getElementById('edit-member-nameday')?.value || '').trim();
+          const isChild = Boolean(document.getElementById('edit-member-is-child')?.checked);
+          const errEl = document.getElementById('edit-member-form-error');
+          if (errEl) errEl.classList.add('hidden');
+
+          if (!firstName || !lastName) {
+            if (errEl) {
+              errEl.textContent = 'Merci de renseigner au moins le prénom et le nom.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          const parsedBirthday = parseFrenchDateToIso(rawBirthday);
+          if (!parsedBirthday.valid) {
+            if (errEl) {
+              errEl.textContent = 'Date d’anniversaire invalide. Saisissez une date valide au format jj/mm/aaaa.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          const parsedNameDay = parseFrenchDateToIso(rawNameDay);
+          if (!parsedNameDay.valid) {
+            if (errEl) {
+              errEl.textContent = 'Date de fête invalide. Saisissez une date valide au format jj/mm/aaaa.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          await saveMemberToStore({
+            ...existing,
+            id: memberId,
+            ownerId: existing.ownerId || (memberId === state.currentMemberId ? state.currentMemberId : existing.ownerId),
+            isChild,
+            firstName,
+            lastName,
+            name: firstName,
+            address,
+            email,
+            phone,
+            birthday: parsedBirthday.iso,
+            nameDay: parsedNameDay.iso,
+            styleKey: state.editingMemberStyleKey || existing.styleKey || 'emerald'
+          });
+
+          closeModal('modal-edit-member');
+          renderMemberSwitcher();
+          renderMembersDirectory();
+          renderCalendar();
+          renderUpcomingLists();
+          showToast(`Fiche de ${firstName} ${lastName} mise à jour`, '✏️');
+        });
+
+        document.getElementById('btn-prev-month')?.addEventListener('click', () => {
+          state.viewMonth -= 1;
+          if (state.viewMonth < 0) {
+            state.viewMonth = 11;
+            state.viewYear -= 1;
+          }
+          renderCalendar();
+        });
+
+        document.getElementById('btn-next-month')?.addEventListener('click', () => {
+          state.viewMonth += 1;
+          if (state.viewMonth > 11) {
+            state.viewMonth = 0;
+            state.viewYear += 1;
+          }
+          renderCalendar();
+        });
+
+        document.querySelectorAll('.filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const filter = btn.getAttribute('data-filter') || 'all';
+            state.filterType = filter;
+            document.querySelectorAll('.filter-btn').forEach((b) => {
+              const active = b.getAttribute('data-filter') === filter;
+              b.className = active
+                ? 'filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-900 shadow-xs transition cursor-pointer'
+                : 'filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            });
+            renderCalendar();
+          });
+        });
+
+        document.getElementById('btn-open-vacation')?.addEventListener('click', () => openVacationModal());
+        document.getElementById('btn-open-meal')?.addEventListener('click', () => openMealModal());
+
+        document.getElementById('modal-day-add-vacation')?.addEventListener('click', () => {
+          const targetDate = state.selectedDateKey;
+          closeModal('modal-day-details');
+          openVacationModal(targetDate);
+        });
+
+        document.getElementById('modal-day-add-meal')?.addEventListener('click', () => {
+          const targetDate = state.selectedDateKey;
+          closeModal('modal-day-details');
+          openMealModal(targetDate);
+        });
+
+        document.getElementById('btn-toggle-all-vacation-members')?.addEventListener('click', () => {
+          const allMembers = getDisplayMembers();
+          if (state.selectedVacationMembers.length === allMembers.length) {
+            state.selectedVacationMembers = [];
+          } else {
+            state.selectedVacationMembers = allMembers.map((m) => m.id);
+          }
+          renderVacationMembersPicker();
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-close-modal');
+            if (targetId) closeModal(targetId);
+          });
+        });
+
+        document.getElementById('vacation-start')?.addEventListener('change', updateVacationDurationPreview);
+        document.getElementById('vacation-end')?.addEventListener('change', updateVacationDurationPreview);
+
+        document.getElementById('form-vacation')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const selectedIds = [...state.selectedVacationMembers];
+          const startDate = document.getElementById('vacation-start')?.value;
+          const endDateInput = document.getElementById('vacation-end');
+          let endDate = endDateInput?.value;
+          const location = (document.getElementById('vacation-location')?.value || '').trim();
+          const note = (document.getElementById('vacation-note')?.value || '').trim();
+          const errEl = document.getElementById('vacation-error');
+
+          if (selectedIds.length === 0) {
+            if (errEl) {
+              errEl.textContent = 'Veuillez sélectionner au moins une personne concernée.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          if (!startDate || !endDate) {
+            if (errEl) {
+              errEl.textContent = 'Veuillez renseigner une date de début et une date de fin.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          if (endDate < startDate) {
+            endDate = startDate;
+            if (endDateInput) endDateInput.value = startDate;
+            updateVacationDurationPreview();
+            if (errEl) {
+              errEl.textContent = 'La date de fin ne peut pas être antérieure à la date de début : elle a été alignée sur la date de début.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          const primaryMemberId = selectedIds[0];
+          await saveEventToStore({
+            id: `vac-${Date.now()}`,
+            type: 'vacation',
+            creatorId: state.currentMemberId,
+            memberIds: selectedIds,
+            memberId: primaryMemberId,
+            startDate,
+            endDate,
+            location,
+            note
+          });
+
+          closeModal('modal-vacation');
+          focusDate(startDate);
+          renderUpcomingLists();
+          showToast(`Congés ajoutés${location ? ` à ${location}` : ''}`, '🏖️');
+        });
+
+        document.getElementById('form-meal')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const allMembers = getDisplayMembers();
+          const memberId = document.getElementById('meal-host')?.value || state.currentMemberId;
+          const date = document.getElementById('meal-date')?.value;
+          const time = document.getElementById('meal-time')?.value || '19:30';
+          const title = (document.getElementById('meal-title')?.value || '').trim();
+          const errEl = document.getElementById('meal-error');
+
+          if (!date || !title) {
+            if (errEl) {
+              errEl.textContent = 'Merci d’indiquer une date et une idée de repas.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          const invitees = state.selectedMealInvitees.length > 0
+            ? [...state.selectedMealInvitees]
+            : allMembers.map((m) => m.id);
+          if (!invitees.includes(memberId)) {
+            invitees.unshift(memberId);
+          }
+
+          const responses = {};
+          invitees.forEach((id) => {
+            responses[id] = id === memberId ? 'hosting' : 'pending';
+          });
+
+          await saveEventToStore({
+            id: `meal-${Date.now()}`,
+            type: 'meal',
+            creatorId: state.currentMemberId,
+            memberId,
+            date,
+            time,
+            title,
+            invitees,
+            responses
+          });
+
+          closeModal('modal-meal');
+          focusDate(date);
+          renderUpcomingLists();
+          showToast('Invitation repas envoyée à la famille !', '🍽️');
+        });
+
+        document.getElementById('btn-cancel-delete')?.addEventListener('click', () => {
+          state.pendingDelete = null;
+          closeModal('modal-delete');
+        });
+
+        document.getElementById('btn-confirm-delete')?.addEventListener('click', async () => {
+          if (!state.pendingDelete) return;
+
+          if (state.pendingDelete.kind === 'event') {
+            const eventId = String(state.pendingDelete.id);
+            const targetEvent = state.events.find((ev) => String(ev.id) === eventId);
+            if (!canDeleteEvent(targetEvent)) {
+              showToast('Suppression non autorisée pour cette invitation', '🔒');
+              state.pendingDelete = null;
+              closeModal('modal-delete');
+              return;
+            }
+            await deleteEventFromStore(eventId);
+            renderCalendar();
+            renderUpcomingLists();
+            showToast('Élément supprimé', '🗑️');
+          } else if (state.pendingDelete.kind === 'member') {
+            const removedId = state.pendingDelete.id;
+            const targetMember = getMember(removedId);
+            if (!canEditMember(targetMember)) {
+              showToast('Vous ne pouvez supprimer que votre fiche ou une fiche enfant', '🔒');
+              state.pendingDelete = null;
+              closeModal('modal-delete');
+              return;
+            }
+            if (getDisplayMembers().length <= 1) {
+              showToast('Gardez au moins une personne dans la famille', '⚠️');
+              state.pendingDelete = null;
+              closeModal('modal-delete');
+              return;
+            }
+            await deleteMemberFromStore(removedId);
+            renderMemberSwitcher();
+            renderMembersDirectory();
+            renderCalendar();
+            renderUpcomingLists();
+            showToast('Personne supprimée', '🗑️');
+          }
+
+          state.pendingDelete = null;
+          closeModal('modal-delete');
+        });
+      }
+
+      function bindDynamicEventActions(container, onAfterAction) {
+        if (!container) return;
+
+        container.querySelectorAll('.rsvp-btn').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            const mealId = btn.getAttribute('data-rsvp-id');
+            const response = btn.getAttribute('data-rsvp');
+            const meal = state.events.find((item) => item.type === 'meal' && String(item.id) === String(mealId));
+            if (!meal || !response) return;
+
+            if (!meal.responses) meal.responses = {};
+            meal.responses[state.currentMemberId] = response;
+            await saveEventToStore(meal);
+
+            renderCalendar();
+            renderUpcomingLists();
+            if (typeof onAfterAction === 'function') {
+              onAfterAction();
+            }
+
+            const labels = {
+              yes: 'Je viens',
+              maybe: 'Peut-être',
+              no: 'Absent'
+            };
+            showToast(`Réponse enregistrée : ${labels[response] || response}`, '🍽️');
+          });
+        });
+
+        container.querySelectorAll('.delete-event-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            const eventId = btn.getAttribute('data-delete-id');
+            if (!eventId) return;
+            const targetEvent = state.events.find((item) => String(item.id) === String(eventId));
+            if (!canDeleteEvent(targetEvent)) {
+              showToast('Vous pouvez uniquement supprimer vos propres invitations', '🔒');
+              return;
+            }
+            state.pendingDelete = { kind: 'event', id: String(eventId) };
+            const titleEl = document.getElementById('delete-modal-title');
+            const descEl = document.getElementById('delete-modal-desc');
+            if (titleEl) titleEl.textContent = 'Supprimer cette demande ?';
+            if (descEl) {
+              const ownerName = targetEvent ? getMember(targetEvent.memberId).fullName : '';
+              descEl.textContent = ownerName
+                ? `Cette action retirera la demande de ${ownerName} du calendrier familial.`
+                : "Cette action retirera l'entrée du calendrier familial.";
+            }
+            openModal('modal-delete');
+          });
+        });
+
+        container.querySelectorAll('.edit-member-from-cal-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const memberId = btn.getAttribute('data-open-member-edit');
+            closeModal('modal-day-details');
+            populateMemberFormForEdit(memberId);
+          });
+        });
+      }
+
+      function openModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+      }
+
+      function closeModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+      }
+
+      function updateVacationDurationPreview() {
+        const startVal = document.getElementById('vacation-start')?.value;
+        const endVal = document.getElementById('vacation-end')?.value;
+        const previewEl = document.getElementById('vacation-duration-preview');
+        if (!previewEl) return;
+
+        if (!startVal || !endVal) {
+          previewEl.textContent = 'Durée : —';
+          return;
+        }
+        if (endVal < startVal) {
+          previewEl.textContent = 'Durée : 1 jour (fin ajustée au début)';
+          return;
+        }
+        const days = diffDaysInclusive(startVal, endVal);
+        const weeksNote = days % 7 === 0 ? ` (${days / 7} semaine${days / 7 > 1 ? 's' : ''})` : '';
+        previewEl.textContent = `Durée : ${days} jour${days > 1 ? 's' : ''}${weeksNote}`;
+      }
+
+      function renderVacationMembersPicker() {
+        const picker = document.getElementById('vacation-members-picker');
+        if (!picker) return;
+        picker.innerHTML = '';
+
+        getDisplayMembers().forEach((raw) => {
+          const member = enrichMember(raw);
+          const isSelected = state.selectedVacationMembers.includes(member.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer',
+            isSelected
+              ? `${member.pillClass} ring-2 ring-sky-500/40`
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+          ].join(' ');
+          btn.innerHTML = `<span>${member.emoji}</span><span>${escapeHtml(member.name)}</span>`;
+          btn.addEventListener('click', () => {
+            if (state.selectedVacationMembers.includes(member.id)) {
+              state.selectedVacationMembers = state.selectedVacationMembers.filter((id) => id !== member.id);
+            } else {
+              state.selectedVacationMembers.push(member.id);
+            }
+            renderVacationMembersPicker();
+          });
+          picker.appendChild(btn);
+        });
+      }
+
+      function openVacationModal(prefillDateKey) {
+        const startInput = document.getElementById('vacation-start');
+        const endInput = document.getElementById('vacation-end');
+        const locInput = document.getElementById('vacation-location');
+        const noteInput = document.getElementById('vacation-note');
+        const errEl = document.getElementById('vacation-error');
+
+        if (errEl) {
+          errEl.classList.add('hidden');
+          errEl.textContent = '';
+        }
+
+        const baseStart = prefillDateKey || state.selectedDateKey || todayKey;
+        if (startInput) startInput.value = baseStart;
+        if (endInput) endInput.value = addDays(baseStart, 6);
+        if (locInput) locInput.value = '';
+        if (noteInput) noteInput.value = '';
+
+        state.selectedVacationMembers = state.currentMemberId ? [state.currentMemberId] : [];
+        renderVacationMembersPicker();
+        updateVacationDurationPreview();
+        openModal('modal-vacation');
+      }
+
+      function renderMealInviteesPicker() {
+        const picker = document.getElementById('meal-invitees-picker');
+        if (!picker) return;
+        picker.innerHTML = '';
+
+        getDisplayMembers().forEach((raw) => {
+          const member = enrichMember(raw);
+          const isSelected = state.selectedMealInvitees.includes(member.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer',
+            isSelected
+              ? `${member.pillClass} ring-2 ring-amber-500/40`
+              : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+          ].join(' ');
+          btn.innerHTML = `<span>${member.emoji}</span><span>${escapeHtml(member.name)}</span>`;
+          btn.addEventListener('click', () => {
+            if (state.selectedMealInvitees.includes(member.id)) {
+              state.selectedMealInvitees = state.selectedMealInvitees.filter((id) => id !== member.id);
+            } else {
+              state.selectedMealInvitees.push(member.id);
+            }
+            renderMealInviteesPicker();
+          });
+          picker.appendChild(btn);
+        });
+      }
+
+      function openMealModal(prefillDateKey) {
+        const allMembers = getDisplayMembers();
+        const hostSelect = document.getElementById('meal-host');
+        const dateInput = document.getElementById('meal-date');
+        const timeInput = document.getElementById('meal-time');
+        const titleInput = document.getElementById('meal-title');
+        const errEl = document.getElementById('meal-error');
+
+        if (errEl) {
+          errEl.classList.add('hidden');
+          errEl.textContent = '';
+        }
+
+        if (hostSelect) {
+          hostSelect.innerHTML = '';
+          allMembers.forEach((raw) => {
+            const m = enrichMember(raw);
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = `${m.emoji} ${m.fullName}`;
+            if (m.id === state.currentMemberId) opt.selected = true;
+            hostSelect.appendChild(opt);
+          });
+        }
+
+        if (dateInput) dateInput.value = prefillDateKey || state.selectedDateKey || todayKey;
+        if (timeInput && !timeInput.value) timeInput.value = '19:30';
+        if (titleInput) titleInput.value = '';
+
+        state.selectedMealInvitees = allMembers.map((m) => m.id);
+        renderMealInviteesPicker();
+        openModal('modal-meal');
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(message, icon = '✅') {
+        const banner = document.getElementById('toast-banner');
+        const iconEl = document.getElementById('toast-icon');
+        const msgEl = document.getElementById('toast-message');
+        if (!banner || !msgEl) return;
+
+        if (iconEl) iconEl.textContent = icon;
+        msgEl.textContent = message;
+
+        banner.classList.remove('opacity-0', 'translate-y-2');
+        banner.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.remove('opacity-100', 'translate-y-0');
+          banner.classList.add('opacity-0', 'translate-y-2');
+        }, 2600);
+      }
+
+      function setupInstallableApp() {
+        try {
+          const svgIcon = encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#059669"/><text x="96" y="122" font-size="96" text-anchor="middle">🏡</text></svg>`
+          );
+          const iconDataUrl = `data:image/svg+xml,${svgIcon}`;
+          const appleIcon = document.createElement('link');
+          appleIcon.rel = 'apple-touch-icon';
+          appleIcon.href = iconDataUrl;
+          document.head.appendChild(appleIcon);
+
+          if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+            let refreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (refreshing) return;
+              refreshing = true;
+              showToast('Nouvelle version détectée, mise à jour...', '✨');
+              setTimeout(() => window.location.reload(), 600);
+            });
+
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+              .then((reg) => {
+                reg.update().catch(() => {});
+                document.addEventListener('visibilitychange', () => {
+                  if (document.visibilityState === 'visible') {
+                    reg.update().catch(() => {});
+                  }
+                });
+                setInterval(() => {
+                  reg.update().catch(() => {});
+                }, 5 * 60 * 1000);
+              })
+              .catch(() => {});
+          }
+        } catch (err) {
+          console.warn('Initialisation installable non disponible :', err);
+        }
+      }
+
+      function updateNotificationBellUI() {
+        const bellIcon = document.getElementById('notif-bell-icon');
+        const activeDot = document.getElementById('notif-active-dot');
+        const btn = document.getElementById('btn-notifications');
+        if (!bellIcon || !btn) return;
+
+        if (!('Notification' in window)) {
+          bellIcon.textContent = '🔕';
+          btn.title = 'Notifications non prises en charge sur ce navigateur';
+          return;
+        }
+
+        if (Notification.permission === 'granted') {
+          bellIcon.textContent = '🔔';
+          btn.className = 'inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition cursor-pointer relative';
+          btn.title = 'Notifications activées';
+          if (activeDot) activeDot.classList.remove('hidden');
+        } else if (Notification.permission === 'denied') {
+          bellIcon.textContent = '🔕';
+          btn.className = 'inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-slate-100 text-slate-400 transition cursor-pointer relative';
+          btn.title = 'Notifications bloquées dans les réglages du téléphone';
+          if (activeDot) activeDot.classList.add('hidden');
+        } else {
+          bellIcon.textContent = '🔔';
+          btn.className = 'inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-amber-50 text-amber-700 hover:bg-amber-100 transition cursor-pointer relative';
+          btn.title = 'Cliquez pour activer les notifications';
+          if (activeDot) activeDot.classList.add('hidden');
+        }
+      }
+
+      async function requestPhoneNotifications() {
+        if (!('Notification' in window)) {
+          showToast('Sur iPhone, ajoutez d’abord l’appli sur l’écran d’accueil', '📱');
+          return;
+        }
+        if (Notification.permission === 'granted') {
+          updateNotificationBellUI();
+          sendFamilyPhoneNotification(
+            'Notifications actives 🔔',
+            'Vous serez alerté dès qu’un membre met à jour le calendrier.'
+          );
+          return;
+        }
+        if (Notification.permission === 'denied') {
+          showToast('Autorisez les notifications dans les réglages de votre navigateur', '⚙️');
+          updateNotificationBellUI();
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          updateNotificationBellUI();
+          if (perm === 'granted') {
+            sendFamilyPhoneNotification(
+              'Notifications activées 🎉',
+              'Vous recevrez les alertes de congés et invitations repas.'
+            );
+          } else {
+            showToast('Notifications non autorisées', '🔕');
+          }
+        } catch (err) {
+          console.warn('Permission notification :', err);
+        }
+      }
+
+      async function sendFamilyPhoneNotification(title, body) {
+        showToast(`${title} — ${body}`, '🔔');
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+        try {
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration('./sw.js') || await navigator.serviceWorker.ready;
+            if (reg && reg.showNotification) {
+              await reg.showNotification(title, {
+                body,
+                tag: `famille-${Date.now()}`,
+                renotify: true
+              });
+              return;
+            }
+          }
+          new Notification(title, { body });
+        } catch (err) {
+          console.warn('Affichage notification :', err);
+        }
+      }
+
+      function detectAndNotifyRemoteChanges(remoteEvents) {
+        if (!initialEventsLoaded) {
+          remoteEvents.forEach((ev) => knownEventsMap.set(String(ev.id), JSON.stringify(ev)));
+          initialEventsLoaded = true;
+          return;
+        }
+
+        if (!state.isLoggedIn) return;
+
+        remoteEvents.forEach((ev) => {
+          const id = String(ev.id);
+          const serialized = JSON.stringify(ev);
+          const previousRaw = knownEventsMap.get(id);
+
+          if (!previousRaw) {
+            knownEventsMap.set(id, serialized);
+            const authorId = ev.creatorId || ev.memberId;
+            if (authorId && authorId !== state.currentMemberId) {
+              const author = getMember(authorId);
+              if (ev.type === 'meal') {
+                sendFamilyPhoneNotification(
+                  `🍽️ Repas proposé par ${author.name}`,
+                  `${ev.title} le ${formatFrenchDate(ev.date)}`
+                );
+              } else if (ev.type === 'vacation') {
+                sendFamilyPhoneNotification(
+                  `🏖️ Congés ajoutés par ${author.name}`,
+                  `Du ${formatFrenchDate(ev.startDate, { day: 'numeric', month: 'short' })} au ${formatFrenchDate(ev.endDate, { day: 'numeric', month: 'short' })}`
+                );
+              }
+            }
+          } else if (previousRaw !== serialized) {
+            knownEventsMap.set(id, serialized);
+            if (ev.type === 'meal') {
+              const prevObj = JSON.parse(previousRaw);
+              const prevResp = prevObj.responses || {};
+              const newResp = ev.responses || {};
+              Object.keys(newResp).forEach((memberId) => {
+                if (memberId !== state.currentMemberId && prevResp[memberId] !== newResp[memberId]) {
+                  const responder = getMember(memberId);
+                  const labels = { yes: 'vient au repas', maybe: 'viendra peut-être', no: 'ne pourra pas venir' };
+                  if (labels[newResp[memberId]]) {
+                    sendFamilyPhoneNotification(
+                      `🍽️ Réponse de ${responder.name}`,
+                      `${responder.name} ${labels[newResp[memberId]]} « ${ev.title} »`
+                    );
+                  }
+                }
+              });
+            }
+          }
+        });
+      }
+
+      // Initialisation immédiate des boutons et formulaires
+      initEvents();
+      attachAutoSlashDateInputs();
+      resetMemberForm();
+      renderMemberSwitcher();
+      renderCalendar();
+      renderUpcomingLists();
+      renderLoginScreen();
+      setupInstallableApp();
+      updateNotificationBellUI();
+
+      // Connexion optionnelle à Firebase en arrière-plan
+      window.__connectFirebaseBridge = function (bridge) {
+        cloudBridge = bridge;
+        usingCloud = true;
+        renderLoginScreen();
+        renderMemberSwitcher();
+      };
+
+      window.__onCloudAuthChange = function (user) {
+        if (user) {
+          state.currentMemberId = user.uid;
+          state.currentUserEmail = user.email || '';
+          state.isLoggedIn = true;
+        } else {
+          state.isLoggedIn = false;
+          state.currentMemberId = '';
+          state.currentUserEmail = '';
+          initialMembersLoaded = false;
+          initialEventsLoaded = false;
+          knownEventsMap.clear();
+          knownMembersMap.clear();
+        }
+        renderLoginScreen();
+        renderMemberSwitcher();
+        renderMembersDirectory();
+      };
+
+      window.__onCloudMembersUpdate = function (remoteMembers) {
+        if (!initialMembersLoaded) {
+          remoteMembers.forEach((m) => knownMembersMap.set(String(m.id), JSON.stringify(m)));
+          initialMembersLoaded = true;
+        } else if (state.isLoggedIn) {
+          remoteMembers.forEach((m) => {
+            const id = String(m.id);
+            const serialized = JSON.stringify(m);
+            if (!knownMembersMap.has(id) && id !== state.currentMemberId) {
+              sendFamilyPhoneNotification(
+                '👨‍👩‍👧‍👦 Nouveau membre dans la famille',
+                `${m.firstName || 'Un proche'} ${m.lastName || ''} a rejoint le calendrier.`
+              );
+            }
+            knownMembersMap.set(id, serialized);
+          });
+        }
+        familyMembers = remoteMembers;
+        renderMemberSwitcher();
+        renderMembersDirectory();
+        renderCalendar();
+        renderUpcomingLists();
+      };
+
+      window.__onCloudEventsUpdate = function (remoteEvents) {
+        detectAndNotifyRemoteChanges(remoteEvents);
+        state.events = remoteEvents;
+        renderCalendar();
+        renderUpcomingLists();
+        const dayModal = document.getElementById('modal-day-details');
+        if (dayModal && !dayModal.classList.contains('hidden')) {
+          renderDayDetailsModal(state.selectedDateKey);
+        }
+      };
+
+      // Chargement asynchrone du SDK Firebase
+      (async function loadFirebaseAsync() {
+        try {
+          const [{ initializeApp }, authMod, fsMod] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          ]);
+
+          const app = initializeApp(FIREBASE_CONFIG);
+          const auth = authMod.getAuth(app);
+          const db = fsMod.getFirestore(app);
+
+          let unsubMembers = null;
+          let unsubEvents = null;
+
+          function stopListeners() {
+            if (typeof unsubMembers === 'function') { unsubMembers(); unsubMembers = null; }
+            if (typeof unsubEvents === 'function') { unsubEvents(); unsubEvents = null; }
+          }
+
+          function startListeners() {
+            stopListeners();
+            unsubMembers = fsMod.onSnapshot(
+              fsMod.collection(db, 'family_members'),
+              (snap) => {
+                const list = [];
+                snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+                window.__onCloudMembersUpdate(list);
+              },
+              (err) => console.warn('Sync membres :', err)
+            );
+            unsubEvents = fsMod.onSnapshot(
+              fsMod.collection(db, 'family_events'),
+              (snap) => {
+                const list = [];
+                snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+                window.__onCloudEventsUpdate(list);
+              },
+              (err) => console.warn('Sync événements :', err)
+            );
+          }
+
+          window.__connectFirebaseBridge({
+            signIn: async (email, password) => {
+              const cred = await authMod.signInWithEmailAndPassword(auth, email, password);
+              return cred.user;
+            },
+            register: async (email, password, profile) => {
+              const cred = await authMod.createUserWithEmailAndPassword(auth, email, password);
+              const uid = cred.user.uid;
+              await fsMod.setDoc(fsMod.doc(db, 'family_members', uid), {
+                id: uid,
+                ownerId: uid,
+                firstName: profile.firstName,
+                lastName: profile.lastName,
+                name: profile.firstName,
+                address: '',
+                email: profile.email,
+                phone: '',
+                birthday: '',
+                nameDay: '',
+                styleKey: profile.styleKey || 'emerald'
+              }, { merge: true });
+              return uid;
+            },
+            resetPassword: async (email) => {
+              await authMod.sendPasswordResetEmail(auth, email);
+            },
+            signOut: async () => {
+              stopListeners();
+              await authMod.signOut(auth);
+            },
+            saveMember: async (memberObj) => {
+              if (!auth.currentUser) return;
+              await fsMod.setDoc(fsMod.doc(db, 'family_members', memberObj.id), memberObj, { merge: true });
+            },
+            deleteMember: async (memberId) => {
+              if (!auth.currentUser) return;
+              await fsMod.deleteDoc(fsMod.doc(db, 'family_members', memberId));
+            },
+            saveEvent: async (eventObj) => {
+              if (!auth.currentUser) return;
+              await fsMod.setDoc(fsMod.doc(db, 'family_events', eventObj.id), eventObj, { merge: true });
+            },
+            deleteEvent: async (eventId) => {
+              if (!auth.currentUser) return;
+              await fsMod.deleteDoc(fsMod.doc(db, 'family_events', String(eventId)));
+            }
+          });
+
+          authMod.onAuthStateChanged(auth, (user) => {
+            if (user) {
+              startListeners();
+              window.__onCloudAuthChange(user);
+            } else {
+              stopListeners();
+              window.__onCloudAuthChange(null);
+            }
+          });
+        } catch (err) {
+          console.warn('Firebase non chargé, mode local actif :', err);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
